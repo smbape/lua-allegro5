@@ -38,7 +38,7 @@ index 6d6b927..cddd139 100644
 +static inline void* from_lua_self_pointer(lua_State* L, int index, bool &is_valid) {
 +    void* ptr = nullptr;
 +
-+    index = lua_absindex(L, index);
++    index = index > 0 || index <= LUA_REGISTRYINDEX ? index : index + lua_gettop(L) + 1;
 +
 +    is_valid = lua_getmetatable(L, index); // push metatable
 +    if (!is_valid) {
