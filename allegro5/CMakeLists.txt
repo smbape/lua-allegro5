@@ -31,9 +31,15 @@ FetchContent_Populate(allegro5
 )
 
 if (WITH_LUA_ROCKS)
-    set(ALLEGRO_CMAKE_INSTALL_INCLUDEDIR "lib/allegro5_lua/devel/include" CACHE STRING "Include directory destination")
+    set(ALLEGRO_INCLUDE_INSTALL_PATH "${LUA_INSTALL_LIBDIR}/allegro5_lua/devel/include"
+        CACHE PATH "Include directory install path" FORCE)
+
+    cmake_path(RELATIVE_PATH ALLEGRO_INCLUDE_INSTALL_PATH BASE_DIRECTORY "${LUA_INSTALL_PREFIX}" OUTPUT_VARIABLE ALLEGRO_INCLUDES_DESTINATION)
+    set(ALLEGRO_INCLUDES_DESTINATION "${ALLEGRO_INCLUDES_DESTINATION}"
+        CACHE PATH "Include directory destination" FORCE)
 else()
-    set(ALLEGRO_CMAKE_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}" CACHE STRING "Include directory destination")
+    set(ALLEGRO_INCLUDE_INSTALL_PATH "${CMAKE_INSTALL_INCLUDEDIR}" CACHE PATH "Include directory install path")
+    set(ALLEGRO_INCLUDES_DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}" CACHE PATH "Include directory destination")
 endif()
 
 option(WANT_MONOLITH "Include all addons in the main library" on)

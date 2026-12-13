@@ -419,12 +419,12 @@ namespace LUA_MODULE_NAME {
 	}
 
 	template<typename T, size_t ...Dims>
-	inline std::shared_ptr<FixedSizeArray<T, Dims...>> lua_to(lua_State* L, int index, FixedSizeArray<T, Dims...>*, bool& is_valid) {
+	std::shared_ptr<FixedSizeArray<T, Dims...>> lua_to(lua_State* L, int index, FixedSizeArray<T, Dims...>*, bool& is_valid) {
 		return usertype_info<FixedSizeArray<T, Dims...>>::lua_userdata_to(L, index, is_valid);
 	}
 
 	template<typename T, size_t ...Dims>
-	inline void lua_push(lua_State* L, FixedSizeArray<T, Dims...>&& array) {
+	void lua_push(lua_State* L, FixedSizeArray<T, Dims...>&& array) {
 		using _ArrayT = FixedSizeArray<T, Dims...>;
 		_ArrayT::register_class(L);
 		lua_push(L, std::make_shared<_ArrayT>(std::move(array)));
@@ -703,7 +703,7 @@ namespace LUA_MODULE_NAME {
 	}
 
 	template<std::size_t I = 0, typename... _Ts>
-	inline void set_ffi_args_types(ffi_type** args) {
+	void set_ffi_args_types(ffi_type** args) {
 		using _Tuple = typename std::tuple<_Ts...>;
 		using T = std::tuple_element_t<I, _Tuple>;
 		args[I] = FFITypeTraits<T>::ffi_type_ptr();
@@ -731,7 +731,7 @@ namespace LUA_MODULE_NAME {
 	}
 
 	template<std::size_t I = 0, typename... _Ts>
-	inline void push_ffi_args(lua_State* L, void** args) {
+	void push_ffi_args(lua_State* L, void** args) {
 		using _Tuple = typename std::tuple<_Ts...>;
 		using T = std::tuple_element_t<I, _Tuple>;
 		lua_push(L, *reinterpret_cast<T*>(args[I]));

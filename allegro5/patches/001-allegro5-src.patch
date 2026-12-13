@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 466500e6a..deec0cf86 100644
+index 466500e6a..ea30d6703 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -131,6 +131,9 @@ set(FRAMEWORK_INSTALL_PREFIX "/Library/Frameworks" CACHE STRING
@@ -20,15 +20,16 @@ index 466500e6a..deec0cf86 100644
  option(WANT_SHADERS_GL "Build GLSL shader support (OpenGL)" on)
  option(WANT_SHADERS_D3D "Build HLSL shader support (Direct3D)" on)
  
-@@ -198,6 +202,7 @@ option(WANT_DOCS_PDF_PAPER "Whether PDF output is destined for paper" off)
+@@ -198,6 +202,8 @@ option(WANT_DOCS_PDF_PAPER "Whether PDF output is destined for paper" off)
  # For developers.
  #
  
-+set(ALLEGRO_CMAKE_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}" CACHE STRING "Include directory destination")
++set(ALLEGRO_INCLUDE_INSTALL_PATH "${CMAKE_INSTALL_INCLUDEDIR}" CACHE PATH "Include directory install path")
++set(ALLEGRO_INCLUDES_DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}" CACHE PATH "Include directory destination")
  option(STRICT_WARN "Halt at warnings" off)
  option(WANT_MUDFLAP "Enable gcc mudflap (requires gcc 4.0+)" off)
  option(WANT_RELEASE_LOGGING "Enable logging even in release mode" on)
-@@ -1046,7 +1051,8 @@ if(NOT WANT_MONOLITH)
+@@ -1046,7 +1052,8 @@ if(NOT WANT_MONOLITH)
          "${PLATFORM_LIBS}"
          )
      target_include_directories(allegro INTERFACE
@@ -38,7 +39,7 @@ index 466500e6a..deec0cf86 100644
          )
  endif(NOT WANT_MONOLITH)
  
-@@ -1061,6 +1067,57 @@ install_our_headers(${ALLEGRO_PUBLIC_HEADERS})
+@@ -1061,6 +1068,57 @@ install_our_headers(${ALLEGRO_PUBLIC_HEADERS})
  #
  #-----------------------------------------------------------------------------#
  
@@ -96,7 +97,7 @@ index 466500e6a..deec0cf86 100644
  set(MONOLITH_SOURCES ${LIBRARY_SOURCES})
  
  add_subdirectory(addons)
-@@ -1084,7 +1141,8 @@ if(WANT_MONOLITH)
+@@ -1084,7 +1142,8 @@ if(WANT_MONOLITH)
          "${PLATFORM_LIBS};${MONOLITH_LIBRARIES}"
          )
      target_include_directories(allegro_monolith INTERFACE
@@ -106,7 +107,7 @@ index 466500e6a..deec0cf86 100644
          )
  
      set(ALLEGRO_MONOLITH_LINK_WITH allegro_monolith)
-@@ -1300,6 +1358,36 @@ endif(WANT_PYTHON_WRAPPER)
+@@ -1300,6 +1359,36 @@ endif(WANT_PYTHON_WRAPPER)
  # Output a report string showing what features are supported.
  message(NOTICE "${SPACER}\n${CONFIGURATION_SUMMARY}${SPACER}\n")
  
@@ -393,7 +394,7 @@ index dac951f34..a79cbede0 100644
          set(ALLEGRO_CFG_IIO_HAVE_WEBP 1)
          set(ALLEGRO_CFG_IIO_SUPPORT_WEBP 1)
 diff --git a/cmake/Common.cmake b/cmake/Common.cmake
-index 13faf4637..3d6baed6f 100644
+index 13faf4637..683291299 100644
 --- a/cmake/Common.cmake
 +++ b/cmake/Common.cmake
 @@ -84,8 +84,8 @@ endfunction(sanitize_cmake_link_flags)
@@ -403,7 +404,7 @@ index 13faf4637..3d6baed6f 100644
 -    add_library(${target} ${sources})
 -    target_include_directories(${target} INTERFACE $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 +    add_library(${target} ${ALLEGRO_MODULE_TYPE} ${sources})
-+    target_include_directories(${target} INTERFACE $<INSTALL_INTERFACE:${ALLEGRO_CMAKE_INSTALL_INCLUDEDIR}>)
++    target_include_directories(${target} INTERFACE $<INSTALL_INTERFACE:${ALLEGRO_INCLUDES_DESTINATION}>)
      list(APPEND ALLEGRO_TARGETS "${target}")
      list(REMOVE_DUPLICATES ALLEGRO_TARGETS)
      set(ALLEGRO_TARGETS "${ALLEGRO_TARGETS}" CACHE INTERNAL "internal")
@@ -464,7 +465,7 @@ index 13faf4637..3d6baed6f 100644
          foreach(hdr ${ARGN})
              get_source_file_property(LOC ${hdr} MACOSX_PACKAGE_LOCATION)
 -            string(REGEX REPLACE "^Headers" "include" LOC ${LOC})
-+            string(REGEX REPLACE "^Headers" "${ALLEGRO_CMAKE_INSTALL_INCLUDEDIR}" LOC ${LOC})
++            string(REGEX REPLACE "^Headers" "${ALLEGRO_INCLUDE_INSTALL_PATH}" LOC ${LOC})
              install(FILES ${hdr} DESTINATION ${LOC})
          endforeach()
      endif()

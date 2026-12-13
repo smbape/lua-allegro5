@@ -449,11 +449,11 @@ function stash_push() {
 }
 
 function tidy() {
-    node --trace-uncaught --unhandled-rejections=strict ../${ESLINT_CONFIG_PROJECT}/node_modules/eslint/bin/eslint.js --config=../${ESLINT_CONFIG_PROJECT}/.eslintrc --fix 'generator/**/*.js' 'scripts/**/*.js'
+    node --trace-uncaught ../${ESLINT_CONFIG_PROJECT}/node_modules/eslint/bin/eslint.js --config=../${ESLINT_CONFIG_PROJECT}/.eslintrc --fix 'generator/**/*.js' 'scripts/**/*.js'
 }
 
 function doctoc() {
-    node --trace-uncaught --unhandled-rejections=strict node_modules/doctoc/doctoc.js *.md docs/*.md && \
+    node --trace-uncaught node_modules/doctoc/doctoc.js *.md docs/*.md && \
     git add --renormalize .
 }
 
@@ -489,7 +489,7 @@ function new_version_rollback() {
             continue=1
         fi
 
-        version="$(node --trace-uncaught --unhandled-rejections=strict -pe "require('./package').version")"
+        version="$(node --trace-uncaught -pe "require('./package').version")"
         if [ "$msg" == "$version" ]; then
             if [ $found_version -eq 0 ]; then
                 found_version=1
@@ -519,6 +519,7 @@ function update_new_version() {
 
     local new_version="${1:-${NEW_VERSION:-"${NEW_VERSION_DEFAULT}"}}"
     git stash pop && \
+    node --trace-uncaught scripts/version.js && \
     perl -MTime::HiRes=utime -0 -ne 'chomp; my ($atime, $mtime, $file) = split(/ /, $_, 3); utime $atime, $mtime, $file;' < "$times_file" || return $?
 
     for ifile in $(git diff --diff-filter=d --name-only HEAD --); do
@@ -610,7 +611,7 @@ function prepublish_any() {
     local _PATH="$PATH"
     source scripts/vcvars_restore_end.sh
 
-    time PATH="$_PATH" node --trace-uncaught --unhandled-rejections=strict scripts/prepublish.js --pack --lua-versions "${LUA_VERSIONS}" --branch "${GIT_BRANCH}" --keep-source -DENABLE_REPAIR=ON "$@" && \
+    time PATH="$_PATH" node --trace-uncaught scripts/prepublish.js --pack --pack-source-rockspec --lua-versions "${LUA_VERSIONS}" --branch "${GIT_BRANCH}" -DENABLE_REPAIR=ON "$@" && \
     time PATH="$_PATH" ./build${SCRIPT_SUFFIX} -DLua_VERSION=luajit-2.1 --target luajit --install && \
     time PATH="$_PATH" ./build${SCRIPT_SUFFIX} -DLua_VERSION=luajit-2.1 --target luarocks
 }
@@ -629,7 +630,8 @@ function prepublish_windows() {
         mkdir -p out/prepublish && \
         cmd.exe //c mklink //j "$(cygpath -w "${PWD}/out/prepublish/server")" "$(cygpath -w "${PWD}/../luarocks-binaries")" || return $?
     fi
-    DIST_VERSION=${DIST_VERSION} prepublish_any -DCMAKE_TOOLCHAIN_FILE="$(cygpath -m "$VCPKG_ROOT")/scripts/buildsystems/vcpkg.cmake" "$@"
+    VCPKG_VISUAL_STUDIO_PATH="${VSINSTALLDIR:0:-1}" \
+    prepublish_any -DCMAKE_TOOLCHAIN_FILE="$(cygpath -m "$VCPKG_ROOT")/scripts/buildsystems/vcpkg.cmake" "$@"
 }
 
 function reset_luarocks() {
@@ -835,10 +837,10 @@ open_git_project file:///mnt/sources/lua-'"${PROJECT_ID}"' /io/'"${PROJECT_ID}"'
 [ -d node_modules ] || npm ci || exit $?
 test -e out/prepublish && find out/prepublish/ -mindepth 5 -maxdepth 5 -type f -name lockfile.lfs -delete
 '"$(make_available_vcpkg_script)"'
-node --trace-uncaught --unhandled-rejections=strict scripts/prepublish.js \
+node --trace-uncaught scripts/prepublish.js \
     --branch '"'${GIT_BRANCH}'"' \
     --pack \
-    --keep-source \
+    --pack-source-rockspec \
     --lua-versions '"'${LUA_VERSIONS}'"' \
     --server=/mnt/sources/lua-'"${PROJECT_ID}"'/out/prepublish/server \
     -DENABLE_REPAIR=ON \
@@ -897,7 +899,7 @@ open_git_project "file://${projectDir}" "${WORKING_DIRECTORY}/lua-'"${PROJECT_ID
 
 TMPDIR="${WORKING_DIRECTORY}/tmp" \
 PATH="$_PATH" \
-node --trace-uncaught --unhandled-rejections=strict scripts/prepublish.js \
+node --trace-uncaught scripts/prepublish.js \
     --branch '"'${GIT_BRANCH}'"' \
     --pack \
     --server="${WORKING_DIRECTORY}/server" \
@@ -1018,7 +1020,7 @@ find out/prepublish/ -mindepth 5 -maxdepth 5 -type f -name lockfile.lfs -delete
 
 '"$(make_available_vcpkg_script)"'
 
-node --trace-uncaught --unhandled-rejections=strict scripts/prepublish.js \
+node --trace-uncaught scripts/prepublish.js \
     --branch '"'${GIT_BRANCH}'"' \
     --pack \
     --server="${WORKING_DIRECTORY}/server" \
@@ -1165,6 +1167,7 @@ function build_windows_debug() {
 
     time \
     PATH="$_PATH" \
+    VCPKG_VISUAL_STUDIO_PATH="${VSINSTALLDIR:0:-1}" \
     ./build${SCRIPT_SUFFIX} -d "-DLua_VERSION=${version}" --install \
         -DENABLE_REPAIR=ON \
         -DCMAKE_TOOLCHAIN_FILE="$(cygpath -m "$VCPKG_ROOT")/scripts/buildsystems/vcpkg.cmake" \
@@ -1325,9 +1328,9 @@ luarocks_cmd install --deps-only samples/samples-scm-1.rockspec 1>&2 || exit $?
 
 function uninstall_local_rock() {
     local rock_name="$1"
-    local rock_installed="$(luarocks_cmd list --porcelain ${rock_name}${suffix})"
+    local rock_installed="$(luarocks_cmd list --porcelain ${rock_name})"
     if [ ${#rock_installed} -ne 0 ]; then
-        luarocks_cmd remove ${rock_name}${suffix}
+        luarocks_cmd remove ${rock_name}
     fi
 }
 
@@ -1344,7 +1347,7 @@ function install_local_rock() {
         fi
     fi
 
-    local rock_installed="$(luarocks_cmd list --porcelain ${rock_name}${suffix})"
+    local rock_installed="$(luarocks_cmd list --porcelain ${rock_name})"
     local install_rock=1
     local remove_rock=0
 
@@ -1356,14 +1359,15 @@ function install_local_rock() {
         fi
     fi
 
-    [ ${remove_rock} -eq 0 ]  || luarocks_cmd remove  ${rock_name}${suffix} || return $?
-    [ ${install_rock} -eq 0 ] || luarocks_cmd install ${rock_name}${suffix} ${rock_version} "--only-server=${projectDir}/out/prepublish/server" --force || return $?
+    [ ${remove_rock} -eq 0 ]  || luarocks_cmd remove  ${rock_name} || return $?
+    [ ${install_rock} -eq 0 ] || luarocks_cmd install ${rock_name} ${rock_version} "--only-server=${projectDir}/out/prepublish/server" --force || return $?
 }
 
 if [ "${rock_type}" == "source" ]; then
 '"$(make_available_vcpkg_script)"'
 
 if command -v cygpath &>/dev/null; then
+    export VCPKG_VISUAL_STUDIO_PATH="${VSINSTALLDIR:0:-1}"
     export ALLEGRO5_LUA_CMAKE_TOOLCHAIN_FILE="$(cygpath -m "$VCPKG_ROOT")/scripts/buildsystems/vcpkg.cmake"
 else
     export ALLEGRO5_LUA_CMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
@@ -1400,7 +1404,7 @@ if [ -d "${projectDir}/node_modules" -a ! -L node_modules ]; then
 fi
 
 PYTHON_VENV_PATH="${CWD}/out/test/.venv" \
-node --trace-uncaught --unhandled-rejections=strict scripts/test.js --Release'
+node --trace-uncaught scripts/test.js --Release'
 
     local rock_type=$1; shift
 
@@ -1681,7 +1685,7 @@ function test_debug_windows() {
 PYTHON_VENV_PATH="${PWD}/out/test/.venv" \
 OpenCVLua_DIR="${PWD//allegro5/opencv}/out/install/x64-Debug" \
 MediapipeLua_DIR="${PWD//allegro5/mediapipe}/out/install/x64-Debug" \
-node --trace-uncaught --unhandled-rejections=strict scripts/test.js --Debug'
+node --trace-uncaught scripts/test.js --Debug'
 
     for arg in "$@"; do
         script="$script $arg"
@@ -1700,7 +1704,7 @@ source scripts/wsl_init.sh || exit $?
 PYTHON_VENV_PATH="${PWD}/out/test/.venv" \
 OpenCVLua_DIR="${PWD//allegro5/opencv}/out/install/Linux-GCC-Debug" \
 MediapipeLua_DIR="${PWD//allegro5/mediapipe}/out/install/Linux-GCC-Debug" \
-node --trace-uncaught --unhandled-rejections=strict scripts/test.js --Debug'
+node --trace-uncaught scripts/test.js --Debug'
 
     for arg in "$@"; do
         script="$script $arg"

@@ -3,80 +3,13 @@
 const fs = require("node:fs");
 const fsPromises = require("node:fs/promises");
 const sysPath = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnExec } = require("./child_process-extra");
 const os = require("node:os");
 const process = require("node:process");
 
 const { mkdirp } = require("mkdirp");
 const waterfall = require("async/waterfall");
 const { explore } = require("fs-explorer");
-
-const spawnExec = (cmd, args, options, next) => {
-    options = Object.assign({}, options);
-
-    // https://nodejs.org/docs/latest-v18.x/api/child_process.html#spawning-bat-and-cmd-files-on-windows
-    if (os.platform() === "win32" && (cmd.endsWith(".bat") || cmd.endsWith(".cmd"))) {
-        if (cmd.includes(" ")) {
-            cmd = `"${ cmd }"`;
-        }
-        options.shell = true;
-    }
-
-    const {stdio} = options;
-
-    if (stdio === "tee") {
-        options.stdio = ["inherit", "pipe", "pipe"];
-    }
-
-    const stdout = Object.assign([], {
-        nread: 0
-    });
-
-    const stderr = Object.assign([], {
-        nread: 0
-    });
-
-    console.log(cmd, `'${ args.join("' '") }'`);
-
-    let err = false;
-
-    const child = spawn(cmd, args, options);
-
-    child.on("error", _err => {
-        err = true;
-        next(_err);
-    });
-
-    child.on("close", code => {
-        if (err) {
-            return;
-        }
-
-        if (stdio === "tee" || stdio === "pipe" || Array.isArray(stdio) && (stdio[1] === "pipe" || stdio[2] === "pipe")) {
-            next(code, Buffer.concat(stdout, stdout.nread), Buffer.concat(stderr, stderr.nread));
-        } else {
-            next(code);
-        }
-    });
-
-    if (stdio === "tee" || stdio === "pipe" || Array.isArray(stdio) && stdio[1] === "pipe") {
-        child.stdout.on("data", chunk => {
-            stdout.push(chunk);
-            stdout.nread += chunk.length;
-            if (stdio === "tee") {
-                process.stdout.write(chunk);
-            }
-        });
-    }
-
-    if (stdio === "tee" || stdio === "pipe" || Array.isArray(stdio) && stdio[2] === "pipe") {
-        child.stderr.on("data", chunk => {
-            stderr.push(chunk);
-            stderr.nread += chunk.length;
-            process.stderr.write(chunk);
-        });
-    }
-};
 
 const Python3_EXECUTABLE = process.env.Python3_EXECUTABLE ? process.env.Python3_EXECUTABLE : "python";
 

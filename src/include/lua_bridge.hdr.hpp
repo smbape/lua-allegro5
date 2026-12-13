@@ -184,10 +184,10 @@ namespace LUA_MODULE_NAME {
 	using expand_all_extents_t = typename expand_all_extents<T>::type;
 
 	template<typename T, size_t ...Dims>
-	inline std::shared_ptr<FixedSizeArray<T, Dims...>> lua_to(lua_State* L, int index, FixedSizeArray<T, Dims...>*, bool& is_valid);
+	std::shared_ptr<FixedSizeArray<T, Dims...>> lua_to(lua_State* L, int index, FixedSizeArray<T, Dims...>*, bool& is_valid);
 
 	template<typename T, size_t ...Dims>
-	inline void lua_push(lua_State* L, FixedSizeArray<T, Dims...>&& array);
+	void lua_push(lua_State* L, FixedSizeArray<T, Dims...>&& array);
 
 
 	// ================================
